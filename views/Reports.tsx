@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { Sale, StockMovement, StoreConfig } from '../types';
-import { MOCK_SALES_HISTORY, MOCK_MOVEMENTS } from '../constants';
 import { FileText, ArrowUpRight, ArrowDownLeft, Search, Filter, Calendar, RotateCcw, Printer } from 'lucide-react';
 
 interface ReportsProps {
   config: StoreConfig;
   sales: Sale[];
+  movements: StockMovement[];
   onRefundSale: (saleId: string) => void;
-  onViewTicket: (sale: Sale) => void; // Nueva prop
+  onViewTicket: (sale: Sale) => void;
 }
 
-const Reports: React.FC<ReportsProps> = ({ config, sales, onRefundSale, onViewTicket }) => {
+const Reports: React.FC<ReportsProps> = ({ config, sales, movements, onRefundSale, onViewTicket }) => {
   const [activeTab, setActiveTab] = useState<'sales' | 'movements'>('sales');
 
   return (
@@ -43,7 +43,7 @@ const Reports: React.FC<ReportsProps> = ({ config, sales, onRefundSale, onViewTi
       {activeTab === 'sales' ? (
         <SalesTable config={config} sales={sales} onRefundSale={onRefundSale} onViewTicket={onViewTicket} />
       ) : (
-        <MovementsTable />
+        <MovementsTable movements={movements} />
       )}
     </div>
   );
@@ -136,13 +136,18 @@ const SalesTable = ({
               </td>
             </tr>
           ))}
+          {sales.length === 0 && (
+            <tr>
+              <td colSpan={6} className="text-center py-8 text-gray-500">No hay ventas registradas.</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
   );
 };
 
-const MovementsTable = () => (
+const MovementsTable = ({ movements }: { movements: StockMovement[] }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
      <div className="p-4 border-b flex gap-4">
       <div className="relative flex-1 max-w-sm">
@@ -170,29 +175,34 @@ const MovementsTable = () => (
         </tr>
       </thead>
       <tbody className="divide-y divide-gray-100">
-        {MOCK_MOVEMENTS.map((mov) => (
+        {movements.map((mov) => (
           <tr key={mov.id} className="hover:bg-gray-50">
             <td className="px-6 py-4 text-gray-600">{mov.date}</td>
             <td className="px-6 py-4 font-medium text-gray-900">{mov.productName}</td>
             <td className="px-6 py-4">
               <span className={`flex items-center w-fit px-2 py-1 rounded text-xs font-medium border
-                ${mov.type === 'ENTRY' ? 'bg-green-50 text-green-700 border-green-200' : ''}
+                ${mov.type === 'ENTRY' || mov.type === 'REFUND' ? 'bg-green-50 text-green-700 border-green-200' : ''}
                 ${mov.type === 'EXIT' || mov.type === 'SALE' ? 'bg-red-50 text-red-700 border-red-200' : ''}
                 ${mov.type === 'ADJUSTMENT' ? 'bg-orange-50 text-orange-700 border-orange-200' : ''}
               `}>
-                {mov.type === 'ENTRY' && <ArrowDownLeft className="w-3 h-3 mr-1" />}
+                {(mov.type === 'ENTRY' || mov.type === 'REFUND') && <ArrowDownLeft className="w-3 h-3 mr-1" />}
                 {(mov.type === 'EXIT' || mov.type === 'SALE') && <ArrowUpRight className="w-3 h-3 mr-1" />}
                 {mov.type === 'ADJUSTMENT' && <FileText className="w-3 h-3 mr-1" />}
-                {mov.type === 'ENTRY' ? 'Entrada' : mov.type === 'SALE' ? 'Venta' : mov.type === 'EXIT' ? 'Salida' : 'Ajuste'}
+                {mov.type === 'ENTRY' ? 'Entrada' : mov.type === 'SALE' ? 'Venta' : mov.type === 'REFUND' ? 'Devolución' : mov.type === 'EXIT' ? 'Salida' : 'Ajuste'}
               </span>
             </td>
             <td className="px-6 py-4 font-medium">
-              {mov.quantity > 0 ? `+${mov.quantity}` : mov.quantity}
+              {(mov.type === 'ENTRY' || mov.type === 'REFUND') ? `+${Math.abs(mov.quantity)}` : `-${Math.abs(mov.quantity)}`}
             </td>
             <td className="px-6 py-4 text-gray-500">{mov.reason}</td>
             <td className="px-6 py-4 text-gray-500">{mov.user}</td>
           </tr>
         ))}
+         {movements.length === 0 && (
+            <tr>
+              <td colSpan={6} className="text-center py-8 text-gray-500">No hay movimientos registrados.</td>
+            </tr>
+          )}
       </tbody>
     </table>
   </div>
